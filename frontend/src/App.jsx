@@ -1,28 +1,115 @@
+import { useState, useEffect } from "react";
+import QuoteCard from "./components/QuoteCard";
 import "./App.css";
 
 function App() {
+	const [quotes, setQuotes] = useState([]);
+	const [name, setName] = useState("");
+	const [message, setMessage] = useState("");
+	const [maxAge, setMaxAge] = useState("all");
+
+	// Fetch quotes from backend /api
+	async function loadQuotes(range) {
+		const res = await fetch(`/api/quotes?max_age=${range}`);
+		const data = await res.json();
+		setQuotes(data);
+	}
+
+	// Handle form submission
+	async function handleSubmit(event) {
+		
+		// NO browser refresh
+		event.preventDefault();
+
+		const formData = new FormData();
+		formData.append("name", name);
+		formData.append("message", message);
+
+		const res = await fetch("/api/quote", {
+			method: "POST",
+			body: formData,
+		});
+
+		if (!res.ok) {
+			console.error("Failed to post quote");
+			return;
+		}
+
+		// Reset form inputs
+		setName("");
+		setMessage("");
+
+		// Reload quotes
+		loadQuotes(maxAge);
+	}
+
+	// Load quotes on startup and when filter changes
+	useEffect(() => {
+		loadQuotes(maxAge);
+	}, [maxAge]);
+
 	return (
 		<div className="App">
-			{/* TODO: include an icon for the quote book */}
-			<h1>Hack at UCI Tech Deliverable</h1>
+			<body>
+				<header className="hero">
+					<img src="/quotebook.png" alt="Logo" className="logo" />
+					<h1>Hack at UCI Tech Deliverable</h1>
+				</header>
 
-			<h2>Submit a quote</h2>
-			{/* TODO: implement custom form submission logic to not refresh the page */}
-			<form action="/api/quote" method="post">
-				<label htmlFor="input-name">Name</label>
-				<input type="text" name="name" id="input-name" required />
-				<label htmlFor="input-message">Quote</label>
-				<input type="text" name="message" id="input-message" required />
-				<button type="submit">Submit</button>
-			</form>
+				<section className="submit-quote">
+					<h2>Submit a quote</h2>
+					<form onSubmit={handleSubmit}>
+						<label htmlFor="input-name">Name</label>
+						<input
+							type="text"
+							name="name"
+							id="input-name"
+							required
+							value={name}
+							onChange={(e) => setName(e.target.value)}
+						/>
 
-			<h2>Previous Quotes</h2>
-			{/* TODO: Display the actual quotes from the database */}
-			<div className="messages">
-				<p>Peter Anteater</p>
-				<p>Zot Zot Zot!</p>
-				<p>Every day</p>
-			</div>
+						<label htmlFor="input-message">Quote</label>
+						<input
+							type="text"
+							name="message"
+							id="input-message"
+							required
+							value={message}
+							onChange={(e) => setMessage(e.target.value)}
+						/>
+
+						<button type="submit">Submit</button>
+					</form>
+
+				</section>
+				
+				<section className="previous-quotes">
+					<h2>Previous Quotes</h2>
+
+					<label>
+						Show quotes from:
+						<select
+							value={maxAge}
+							onChange={(e) => setMaxAge(e.target.value)}
+							style={{ marginLeft: "0.5rem" }}
+						>
+							<option value="week">Past Week</option>
+							<option value="month">Past Month</option>
+							<option value="year">Past Year</option>
+							<option value="all">All Time</option>
+						</select>
+					</label>
+
+					<div className="quotes-grid">
+						{quotes.map((q, i) => (
+						<QuoteCard key={i} name={q.name} message={q.message} time={q.time} />
+						))}
+					</div>
+				</section>
+
+			</body>
+			
 		</div>
 	);
 }
